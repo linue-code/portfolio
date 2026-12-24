@@ -20,6 +20,10 @@ export interface Messages {
       ru: string;
       en: string;
     };
+    themeToggle: {
+      toDark: string;
+      toLight: string;
+    };
   };
   hero: {
     roleFull: string;
@@ -148,6 +152,10 @@ export const MESSAGES: Record<Locale, Messages> = {
       languageOptions: {
         ru: 'RU',
         en: 'EN',
+      },
+      themeToggle: {
+        toDark: 'Включить тёмную тему',
+        toLight: 'Включить светлую тему',
       },
     },
     hero: {
@@ -292,6 +300,10 @@ export const MESSAGES: Record<Locale, Messages> = {
       languageOptions: {
         ru: 'RU',
         en: 'EN',
+      },
+      themeToggle: {
+        toDark: 'Switch to dark theme',
+        toLight: 'Switch to light theme',
       },
     },
     hero: {
