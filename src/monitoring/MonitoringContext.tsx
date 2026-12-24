@@ -21,13 +21,17 @@ export interface MonitoringProviderProps {
 export function MonitoringProvider({ children }: MonitoringProviderProps) {
   const [state, setState] = useState<MonitoringState>('loading');
   const [data, setData] = useState<MonitoringData | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
   const controllerRef = useRef<AbortController | null>(null);
+  const isRefreshingRef = useRef(false);
 
   const load = useCallback(() => {
     controllerRef.current?.abort();
     const controller = new AbortController();
     controllerRef.current = controller;
 
+    isRefreshingRef.current = false;
+    setIsRefreshing(false);
     setState('loading');
     setData(null);
 
@@ -35,6 +39,29 @@ export function MonitoringProvider({ children }: MonitoringProviderProps) {
       if (controller.signal.aborted) {
         return;
       }
+      setState(result.state);
+      setData(result.data);
+    });
+  }, []);
+
+  const refresh = useCallback(() => {
+    if (isRefreshingRef.current) {
+      return;
+    }
+
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+
+    isRefreshingRef.current = true;
+    setIsRefreshing(true);
+
+    void fetchKumaMonitoring({ signal: controller.signal }).then((result) => {
+      if (controller.signal.aborted) {
+        return;
+      }
+      isRefreshingRef.current = false;
+      setIsRefreshing(false);
       setState(result.state);
       setData(result.data);
     });
@@ -48,8 +75,8 @@ export function MonitoringProvider({ children }: MonitoringProviderProps) {
   }, [load]);
 
   const value = useMemo<MonitoringContextValue>(
-    () => ({ state, data, retry: load }),
-    [state, data, load],
+    () => ({ state, data, isRefreshing, refresh, retry: load }),
+    [state, data, isRefreshing, refresh, load],
   );
 
   return (
