@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+dist-ssr/
+
+# Local environment files
+.env
+.env.*
+!.env.example
+
+# Nested separate repository (GitHub profile README)
+linue-code/
+
+# Logs
+*.log
+npm-debug.log*
+
+# Coverage & test artifacts
+coverage/
+
+# OS & editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local agent scratch
+.scratch/
