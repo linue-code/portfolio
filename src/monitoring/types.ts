@@ -73,5 +73,7 @@ export type MonitoringResult =
 export interface MonitoringContextValue {
   state: MonitoringState;
   data: MonitoringData | null;
+  isRefreshing: boolean;
+  refresh: () => void;
   retry: () => void;
 }
