@@ -56,25 +56,39 @@ describe('Portfolio shell (Header & Hero)', () => {
     );
   });
 
-  it('provides working Email, Telegram, and GitHub links and a disabled CV button labeled Скоро', () => {
+  it('provides working Email, Telegram, and GitHub links and a disabled CV button labeled Скоро in Hero and Contact', () => {
     render(<App />);
 
-    const emailLink = screen.getByRole('link', { name: /contact@linue\.ru/i });
-    expect(emailLink).toHaveAttribute('href', 'mailto:contact@linue.ru');
+    const hero = screen.getByRole('region', { name: 'Linue' });
+    const contact = screen.getByRole('region', { name: 'Контакты' });
 
-    const telegramLink = screen.getByRole('link', { name: /telegram/i });
-    expect(telegramLink).toHaveAttribute('href', 'https://t.me/quammax');
-    expect(telegramLink).toHaveAttribute('target', '_blank');
-    expect(telegramLink).toHaveAttribute('rel', 'noopener noreferrer');
+    for (const region of [hero, contact]) {
+      const emailLink = within(region).getByRole('link', {
+        name: /contact@linue\.ru/i,
+      });
+      expect(emailLink).toHaveAttribute('href', 'mailto:contact@linue.ru');
 
-    const githubLink = screen.getByRole('link', { name: /github/i });
-    expect(githubLink).toHaveAttribute('href', 'https://github.com/linue-code');
-    expect(githubLink).toHaveAttribute('target', '_blank');
-    expect(githubLink).toHaveAttribute('rel', 'noopener noreferrer');
+      const telegramLink = within(region).getByRole('link', {
+        name: /telegram/i,
+      });
+      expect(telegramLink).toHaveAttribute('href', 'https://t.me/quammax');
+      expect(telegramLink).toHaveAttribute('target', '_blank');
+      expect(telegramLink).toHaveAttribute('rel', 'noopener noreferrer');
 
-    const cvButton = screen.getByRole('button', { name: /cv.*скоро/i });
-    expect(cvButton).toBeDisabled();
-    expect(cvButton).toHaveAttribute('aria-disabled', 'true');
+      const githubLink = within(region).getByRole('link', { name: /github/i });
+      expect(githubLink).toHaveAttribute(
+        'href',
+        'https://github.com/linue-code',
+      );
+      expect(githubLink).toHaveAttribute('target', '_blank');
+      expect(githubLink).toHaveAttribute('rel', 'noopener noreferrer');
+
+      const cvButton = within(region).getByRole('button', {
+        name: /cv.*скоро/i,
+      });
+      expect(cvButton).toBeDisabled();
+      expect(cvButton).toHaveAttribute('aria-disabled', 'true');
+    }
 
     const allLinks = screen.getAllByRole('link');
     for (const link of allLinks) {

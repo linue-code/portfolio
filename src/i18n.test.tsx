@@ -41,9 +41,11 @@ describe('Bilingual RU / EN support', () => {
       expect(
         within(header).getByRole('link', { name: 'Статус серверов' }),
       ).toBeInTheDocument();
-      expect(
-        screen.getByRole('button', { name: /cv.*скоро/i }),
-      ).toBeDisabled();
+      const cvButtons = screen.getAllByRole('button', { name: /cv.*скоро/i });
+      expect(cvButtons).toHaveLength(2);
+      for (const button of cvButtons) {
+        expect(button).toBeDisabled();
+      }
     },
   );
 
@@ -66,7 +68,11 @@ describe('Bilingual RU / EN support', () => {
       expect(within(nav).getByRole('link', { name: 'Stack' })).toBeInTheDocument();
       expect(within(nav).getByRole('link', { name: 'Contact' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
-      expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+      const cvButtons = screen.getAllByRole('button', { name: /cv.*soon/i });
+      expect(cvButtons).toHaveLength(2);
+      for (const button of cvButtons) {
+        expect(button).toBeDisabled();
+      }
     },
   );
 
@@ -102,7 +108,9 @@ describe('Bilingual RU / EN support', () => {
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
     expect(screen.getByText(/basic python/i)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: /cv.*soon/i })) {
+      expect(button).toBeDisabled();
+    }
 
     // Switch back to RU using keyboard
     const ruBtnAfter = within(enSwitcher).getByRole('button', { name: 'RU' });
@@ -116,7 +124,9 @@ describe('Bilingual RU / EN support', () => {
     expect(
       screen.getByRole('link', { name: 'Статус серверов' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cv.*скоро/i })).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: /cv.*скоро/i })) {
+      expect(button).toBeDisabled();
+    }
   });
 
   it('prefers persisted localStorage choice over browser language on mount', () => {
@@ -129,7 +139,9 @@ describe('Bilingual RU / EN support', () => {
     expect(
       screen.getByRole('navigation', { name: 'Основная навигация' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cv.*скоро/i })).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: /cv.*скоро/i })) {
+      expect(button).toBeDisabled();
+    }
 
     unmount();
 
@@ -144,7 +156,9 @@ describe('Bilingual RU / EN support', () => {
     expect(
       screen.getByRole('navigation', { name: 'Primary navigation' }),
     ).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: /cv.*soon/i })) {
+      expect(button).toBeDisabled();
+    }
   });
 
   it('falls back to browser language when localStorage holds an invalid value', () => {
@@ -171,6 +185,8 @@ describe('Bilingual RU / EN support', () => {
 
     await user.click(screen.getByRole('button', { name: 'EN' }));
     expect(document.documentElement.lang).toBe('en');
-    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+    for (const button of screen.getAllByRole('button', { name: /cv.*soon/i })) {
+      expect(button).toBeDisabled();
+    }
   });
 });

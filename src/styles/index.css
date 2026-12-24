@@ -190,10 +190,19 @@
   html {
     font-family: var(--font-body);
     color-scheme: light;
+    scroll-behavior: smooth;
+    scroll-padding-top: 6rem;
   }
 
   html.dark {
     color-scheme: dark;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html,
+  html.scroll-smooth {
+    scroll-behavior: auto;
   }
 }
 
