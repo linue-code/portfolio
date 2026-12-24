@@ -14,7 +14,7 @@ const CREDENTIALED_URL_RE =
 const BARE_USERINFO_RE =
   /\b(?!(?:contact|note|email|mail|from|to|cc|bcc|author|owner|reply-to|support|info|help):[^\s/@:]+@[a-z0-9.-]+\.[a-z]{2,}(?![:/a-z0-9-])(?!\.\w))[^\s/@:]+:[^\s/@]+@[^\s<>"')]+/gi;
 const CREDENTIAL_KV_RE =
-  /\b(?:authorization\s*[:=]\s*(?:(?:bearer|basic|digest|token|ntlm|negotiate|apikey)\s+)?[^\s,;)]+|(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)\s*[:=]\s*[^\s,;)]+)/gi;
+  /\b(?:authorization\s*[:=]\s*(?:(?:bearer|basic|digest|token|ntlm|negotiate|apikey)\s+)?[^\s,;)]+|(?:set-)?cookie\s*[:=]\s*[^\s,;)]+(?:;\s*(?:httponly|secure|partitioned|[^\s=;,)]+=[^\s,;)]+))*|(?:password|passwd|pwd|secret|client[_-]?secret|token|auth[_-]?token|refresh[_-]?token|id[_-]?token|api[_-]?key|access[_-]?token|csrf[_-]?token|xsrf[_-]?token|session[_-]?id|sessid|phpsessid|jsessionid|connect\.sid|session|sid)\s*[:=]\s*[^\s,;)]+)/gi;
 const IPV6_BRACKETED_RE = /\[[0-9a-fA-F:]*:[0-9a-fA-F:]+\](?::\d{1,5})?/g;
 const IPV6_FULL_RE = /\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b/g;
 const IPV6_COMPRESSED_RE =

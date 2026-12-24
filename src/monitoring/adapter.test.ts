@@ -329,6 +329,24 @@ describe('adaptKumaData', () => {
     expect(cleaned).toBe('Failed and on gateway');
   });
 
+  it('redacts cookie headers and session credentials without leaking values', () => {
+    const cleaned = sanitizeText(
+      'Failed Cookie: session=abc123; csrf=xyz789 and Set-Cookie: sid=s3cr3t; Path=/; HttpOnly on gateway',
+    );
+    expect(cleaned).not.toMatch(
+      /abc123|xyz789|s3cr3t|set-cookie|cookie|httponly|path=/i,
+    );
+    expect(cleaned).toBe('Failed and on gateway');
+
+    const keysCleaned = sanitizeText(
+      'Leak session_id=987654 phpsessid=deadbeef jsessionid=cafebabe connect.sid=s%3Afoo csrf_token=bar123 xsrf_token=baz789 refresh_token=ref456 id_token=idt111 client_secret=cls222 sid=short99 session=tok000 ok',
+    );
+    expect(keysCleaned).not.toMatch(
+      /987654|deadbeef|cafebabe|s%3Afoo|bar123|baz789|ref456|idt111|cls222|short99|tok000|session_id|phpsessid|jsessionid|connect\.sid|csrf_token|xsrf_token|refresh_token|id_token|client_secret|sid=|session=/i,
+    );
+    expect(keysCleaned).toBe('Leak ok');
+  });
+
   it('preserves C++/Rust-style scoped identifiers while still stripping compressed IPv6 addresses', () => {
     const cleaned = sanitizeText(
       'Error std::bad_alloc in net::addr; dropped fe80::1, 2001:db8::1, ::1, and ::ffff:192.0.2.1',
