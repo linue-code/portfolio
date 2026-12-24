@@ -1,4 +1,8 @@
-export type Locale = 'ru' | 'en';
+import type { NavKey } from '../config/site';
+
+export const SUPPORTED_LOCALES = ['ru', 'en'] as const;
+
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 export interface Messages {
   meta: {
@@ -8,12 +12,7 @@ export interface Messages {
   header: {
     navLabel: string;
     roleShort: string;
-    nav: {
-      status: string;
-      projects: string;
-      stack: string;
-      contact: string;
-    };
+    nav: Record<NavKey, string>;
     statusPrefix: string;
     statusWaiting: string;
     languageSwitcherLabel: string;

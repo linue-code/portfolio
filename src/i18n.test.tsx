@@ -8,6 +8,14 @@ function stubBrowserLanguage(language: string) {
   vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(language);
 }
 
+function getMetaDescription(): string | null {
+  return (
+    document.head
+      .querySelector('meta[name="description"]')
+      ?.getAttribute('content') ?? null
+  );
+}
+
 describe('Bilingual RU / EN support', () => {
   afterEach(() => {
     vi.restoreAllMocks();
@@ -16,53 +24,51 @@ describe('Bilingual RU / EN support', () => {
     document.head.querySelector('meta[name="description"]')?.remove();
   });
 
-  it('auto-detects Russian when browser language starts with ru and syncs document metadata', () => {
-    stubBrowserLanguage('ru-RU');
+  it.each(['ru-RU', 'ru-BY'])(
+    'auto-detects Russian when browser language is %s and syncs document metadata',
+    (browserLanguage) => {
+      stubBrowserLanguage(browserLanguage);
 
-    render(<App />);
+      render(<App />);
 
-    expect(document.documentElement.lang).toBe('ru');
-    expect(document.title).toContain('Linue');
-    expect(document.title).toMatch(/начинающий devops/i);
-    expect(
-      document.head
-        .querySelector('meta[name="description"]')
-        ?.getAttribute('content'),
-    ).toMatch(/devops/i);
+      expect(document.documentElement.lang).toBe('ru');
+      expect(document.title).toContain('Linue');
+      expect(document.title).toMatch(/начинающий devops/i);
+      expect(getMetaDescription()).toMatch(/начинающий devops/i);
 
-    const header = screen.getByRole('banner');
-    expect(within(header).getByText('Linue')).toBeInTheDocument();
-    expect(
-      within(header).getByRole('link', { name: 'Статус серверов' }),
-    ).toBeInTheDocument();
-    expect(
-      screen.getByRole('button', { name: /cv.*скоро/i }),
-    ).toBeDisabled();
-  });
+      const header = screen.getByRole('banner');
+      expect(within(header).getByText('Linue')).toBeInTheDocument();
+      expect(
+        within(header).getByRole('link', { name: 'Статус серверов' }),
+      ).toBeInTheDocument();
+      expect(
+        screen.getByRole('button', { name: /cv.*скоро/i }),
+      ).toBeDisabled();
+    },
+  );
 
-  it('auto-detects English for non-Russian browser languages', () => {
-    stubBrowserLanguage('en-US');
+  it.each(['en-US', 'de-DE'])(
+    'auto-detects English for non-Russian browser language %s',
+    (browserLanguage) => {
+      stubBrowserLanguage(browserLanguage);
 
-    render(<App />);
+      render(<App />);
 
-    expect(document.documentElement.lang).toBe('en');
-    expect(document.title).toBe('Linue — Junior DevOps Engineer');
-    expect(
-      document.head
-        .querySelector('meta[name="description"]')
-        ?.getAttribute('content'),
-    ).toMatch(/junior devops engineer/i);
+      expect(document.documentElement.lang).toBe('en');
+      expect(document.title).toBe('Linue — Junior DevOps Engineer');
+      expect(getMetaDescription()).toMatch(/junior devops engineer/i);
 
-    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
-    expect(
-      within(nav).getByRole('link', { name: 'Server Status' }),
-    ).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Projects' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Stack' })).toBeInTheDocument();
-    expect(within(nav).getByRole('link', { name: 'Contact' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
-    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
-  });
+      const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+      expect(
+        within(nav).getByRole('link', { name: 'Server Status' }),
+      ).toBeInTheDocument();
+      expect(within(nav).getByRole('link', { name: 'Projects' })).toBeInTheDocument();
+      expect(within(nav).getByRole('link', { name: 'Stack' })).toBeInTheDocument();
+      expect(within(nav).getByRole('link', { name: 'Contact' })).toBeInTheDocument();
+      expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
+      expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+    },
+  );
 
   it('switches between RU and EN via header toggle and keyboard, updating copy, metadata, and localStorage', async () => {
     const user = userEvent.setup();
@@ -81,11 +87,7 @@ describe('Bilingual RU / EN support', () => {
 
     expect(document.documentElement.lang).toBe('en');
     expect(document.title).toBe('Linue — Junior DevOps Engineer');
-    expect(
-      document.head
-        .querySelector('meta[name="description"]')
-        ?.getAttribute('content'),
-    ).toMatch(/junior devops engineer/i);
+    expect(getMetaDescription()).toMatch(/junior devops engineer/i);
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
 
     const enSwitcher = screen.getByRole('group', { name: 'Language selector' });
@@ -109,7 +111,11 @@ describe('Bilingual RU / EN support', () => {
 
     expect(document.documentElement.lang).toBe('ru');
     expect(document.title).toMatch(/начинающий devops/i);
+    expect(getMetaDescription()).toMatch(/начинающий devops/i);
     expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('ru');
+    expect(
+      screen.getByRole('link', { name: 'Статус серверов' }),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /cv.*скоро/i })).toBeDisabled();
   });
 

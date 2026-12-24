@@ -1,9 +1,9 @@
-import type { Locale } from './messages';
+import { SUPPORTED_LOCALES, type Locale } from './messages';
 
 export const LOCALE_STORAGE_KEY = 'portfolio-locale';
 
 function isLocale(value: string | null | undefined): value is Locale {
-  return value === 'ru' || value === 'en';
+  return SUPPORTED_LOCALES.includes(value as Locale);
 }
 
 export function detectBrowserLocale(): Locale {

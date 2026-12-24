@@ -1,10 +1,8 @@
 import type { ReactNode } from 'react';
 import avatarImg from '../assets/avatar.jpg';
 import { SITE_CONFIG } from '../config/site';
-import { useLocale } from '../i18n/LocaleContext';
-import type { Locale } from '../i18n/messages';
-
-const LOCALE_OPTIONS: readonly Locale[] = ['ru', 'en'];
+import { SUPPORTED_LOCALES } from '../i18n/messages';
+import { useLocale } from '../i18n/useLocale';
 
 export interface HeaderProps {
   statusSlot?: ReactNode;
@@ -46,7 +44,7 @@ export function Header({ statusSlot }: HeaderProps) {
             aria-label={messages.header.languageSwitcherLabel}
             className="inline-flex items-center rounded-full liquid-glass-inner border border-glass-specular/70 p-0.5 shrink-0"
           >
-            {LOCALE_OPTIONS.map((option) => {
+            {SUPPORTED_LOCALES.map((option) => {
               const isActive = locale === option;
               return (
                 <button

@@ -1,6 +1,6 @@
 import { FileText, Github, Mail, Send } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-import { useLocale } from '../i18n/LocaleContext';
+import { useLocale } from '../i18n/useLocale';
 
 export function Hero() {
   const { messages } = useLocale();
