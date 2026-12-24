@@ -1,0 +1,341 @@
+name: CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check (lint, typecheck, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build
+
+  docker-smoke:
+    name: Docker & Nginx smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build smoke image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          push: false
+          tags: portfolio-smoke:local
+          cache-from: type=gha
+          cache-to: type=gha,mode=max,ignore-error=true
+
+      - name: Verify non-root runtime user
+        run: |
+          set -euo pipefail
+          uid="$(docker run --rm --entrypoint id portfolio-smoke:local -u)"
+          echo "Container UID: ${uid}"
+          test "${uid}" != "0"
+          test "${uid}" = "101"
+
+      - name: Verify nginx -t (unconfigured Uptime Kuma)
+        run: |
+          set -euo pipefail
+          output="$(docker run --rm \
+            -e UPTIME_KUMA_URL="" \
+            -e UPTIME_KUMA_SLUG="" \
+            portfolio-smoke:local nginx -t 2>&1)"
+          printf '%s\n' "${output}"
+          printf '%s\n' "${output}" | grep -Fq "unconfigured mode (HTTP 503)"
+
+      - name: Verify nginx -t (configured Uptime Kuma)
+        run: |
+          set -euo pipefail
+          output="$(docker run --rm \
+            -e UPTIME_KUMA_URL="https://status.example.com" \
+            -e UPTIME_KUMA_SLUG="default" \
+            portfolio-smoke:local nginx -t 2>&1)"
+          printf '%s\n' "${output}"
+          printf '%s\n' "${output}" | grep -Fq "configured read-only /api/kuma/ proxy."
+
+      - name: Probe hardened container endpoints
+        run: |
+          set -euo pipefail
+          container_name="portfolio-smoke"
+          base_url="http://127.0.0.1:18080"
+          body_file="$(mktemp)"
+
+          cleanup() {
+            rm -f "${body_file}"
+            docker rm -f "${container_name}" >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          docker run -d \
+            --name "${container_name}" \
+            --read-only \
+            --tmpfs /tmp:rw,noexec,nosuid,size=16m,mode=1777 \
+            --cap-drop ALL \
+            --security-opt no-new-privileges:true \
+            -p 127.0.0.1:18080:8080 \
+            -e UPTIME_KUMA_URL="" \
+            -e UPTIME_KUMA_SLUG="" \
+            portfolio-smoke:local >/dev/null
+
+          ready=0
+          for _ in $(seq 1 15); do
+            if curl -fsS "${base_url}/healthz" >/dev/null 2>&1; then
+              ready=1
+              break
+            fi
+            sleep 1
+          done
+
+          if [ "${ready}" -ne 1 ]; then
+            echo "::error::Smoke container did not become ready on /healthz"
+            docker logs "${container_name}" || true
+            exit 1
+          fi
+
+          assert_endpoint() {
+            local method="$1"
+            local path="$2"
+            local expected_status="$3"
+            local expected_substr="$4"
+            local expect_json="$5"
+            local status content_type curl_output
+
+            curl_output="$(curl -sS -X "${method}" -o "${body_file}" -w "%{http_code} %{content_type}" "${base_url}${path}")"
+            read -r status content_type <<< "${curl_output}"
+            echo "${method} ${path} -> ${status} (${content_type})"
+
+            if [ "${status}" != "${expected_status}" ]; then
+              echo "::error::Expected HTTP ${expected_status} for ${method} ${path}, got ${status}"
+              cat "${body_file}" || true
+              exit 1
+            fi
+
+            if [ "${expect_json}" = "true" ]; then
+              printf '%s' "${content_type}" | grep -Fq "application/json" || {
+                echo "::error::Expected application/json for ${method} ${path}, got ${content_type}"
+                exit 1
+              }
+            fi
+
+            if [ -n "${expected_substr}" ]; then
+              grep -Fq "${expected_substr}" "${body_file}" || {
+                echo "::error::Expected body of ${method} ${path} to contain '${expected_substr}'"
+                cat "${body_file}" || true
+                exit 1
+              }
+            fi
+          }
+
+          assert_endpoint GET "/" "200" "" "false"
+          assert_endpoint GET "/healthz" "200" '"status":"ok"' "true"
+          assert_endpoint GET "/api/kuma/status" "503" "unconfigured" "true"
+          assert_endpoint GET "/api/kuma/heartbeats" "503" "unconfigured" "true"
+          assert_endpoint GET "/api/kuma/other" "404" "not_found" "true"
+          assert_endpoint POST "/api/kuma/status" "405" "method_not_allowed" "true"
+
+      - name: Ensure smoke container is removed
+        if: always()
+        run: docker rm -f portfolio-smoke >/dev/null 2>&1 || true
+
+  publish:
+    name: Publish image to GHCR
+    needs: [check, docker-smoke]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image_ref: ${{ steps.image.outputs.ref }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve lowercase image reference
+        id: image
+        run: |
+          set -euo pipefail
+          image_name="ghcr.io/$(printf '%s' "${GITHUB_REPOSITORY}" | tr '[:upper:]' '[:lower:]')"
+          echo "name=${image_name}" >> "${GITHUB_OUTPUT}"
+          echo "ref=${image_name}:sha-${GITHUB_SHA}" >> "${GITHUB_OUTPUT}"
+
+      - name: Setup Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extract Docker metadata
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ steps.image.outputs.name }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-,format=long
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    name: Deploy via SSH (opt-in)
+    needs: [publish]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ENABLE_SSH_DEPLOY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: production
+    permissions:
+      contents: read
+    steps:
+      - name: Validate SSH deploy configuration
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          IMAGE_REF: ${{ needs.publish.outputs.image_ref }}
+        run: |
+          set -euo pipefail
+          missing=()
+          for var in SSH_HOST SSH_USER SSH_KEY SSH_KNOWN_HOSTS DEPLOY_PATH IMAGE_REF; do
+            if [ -z "${!var}" ]; then
+              missing+=("${var}")
+            fi
+          done
+
+          if [ "${#missing[@]}" -gt 0 ]; then
+            echo "::error::Missing required deploy configuration: ${missing[*]}"
+            exit 1
+          fi
+
+          port="${SSH_PORT:-22}"
+          if ! printf '%s' "${port}" | grep -Eq '^[0-9]{1,5}$' || [ "${port}" -lt 1 ] || [ "${port}" -gt 65535 ]; then
+            echo "::error::SSH_PORT must be a valid TCP port (1-65535)."
+            exit 1
+          fi
+
+          case "${DEPLOY_PATH}" in
+            *$'\n'*|*$'\r'*)
+              echo "::error::DEPLOY_PATH must be a single line."
+              exit 1
+              ;;
+          esac
+
+          case "${DEPLOY_PATH}" in
+            /*) ;;
+            *)
+              echo "::error::DEPLOY_PATH must be an absolute path."
+              exit 1
+              ;;
+          esac
+
+          case "${SSH_HOST}${SSH_USER}" in
+            *$'\n'*|*$'\r'*|*' '*|*$'\t'*)
+              echo "::error::SSH_HOST and SSH_USER must not contain whitespace."
+              exit 1
+              ;;
+          esac
+
+          if ! printf '%s' "${IMAGE_REF}" | grep -Eq '^ghcr\.io/[a-z0-9._/-]+:sha-[0-9a-f]{40}$'; then
+            echo "::error::Unexpected IMAGE_REF format."
+            exit 1
+          fi
+
+      - name: Pull image and restart via SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_PORT: ${{ secrets.SSH_PORT }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          IMAGE_REF: ${{ needs.publish.outputs.image_ref }}
+        run: |
+          set -euo pipefail
+          umask 077
+          ssh_dir="$(mktemp -d)"
+          trap 'rm -rf "${ssh_dir}"' EXIT
+
+          printf '%s\n' "${SSH_KEY}" > "${ssh_dir}/id_deploy"
+          printf '%s\n' "${SSH_KNOWN_HOSTS}" > "${ssh_dir}/known_hosts"
+          chmod 600 "${ssh_dir}/id_deploy" "${ssh_dir}/known_hosts"
+
+          posix_quote() {
+            printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"
+          }
+
+          port="${SSH_PORT:-22}"
+          remote_path="$(posix_quote "${DEPLOY_PATH}")"
+          remote_image="$(posix_quote "${IMAGE_REF}")"
+
+          ssh \
+            -i "${ssh_dir}/id_deploy" \
+            -p "${port}" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            -o UserKnownHostsFile="${ssh_dir}/known_hosts" \
+            -o ConnectTimeout=15 \
+            -- "${SSH_USER}@${SSH_HOST}" \
+            "sh -eu -s -- ${remote_path} ${remote_image}" <<'EOF'
+          deploy_path="$1"
+          image_ref="$2"
+          cd -- "${deploy_path}"
+          export PORTFOLIO_IMAGE="${image_ref}"
+          docker compose pull
+          docker compose up -d --no-build --remove-orphans
+          EOF

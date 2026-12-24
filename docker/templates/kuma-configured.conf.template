@@ -1,0 +1,36 @@
+resolver __RESOLVERS__ valid=30s;
+resolver_timeout 3s;
+
+location = /api/kuma/status {
+    error_page 418 =405 @kuma_method_not_allowed;
+    error_page 301 302 303 307 308 400 401 403 404 405 408 410 422 429 451 500 501 502 503 520 521 522 523 524 525 526 =502 @kuma_unavailable;
+    error_page 504 =504 @kuma_timeout;
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 418;
+    }
+
+    set $kuma_upstream_host "__KUMA_HOST__";
+    set $kuma_upstream_host_header "__KUMA_HOST_HEADER__";
+    set $kuma_status_upstream "__KUMA_ORIGIN__/api/status-page/__KUMA_SLUG__";
+
+    include /etc/nginx/snippets/kuma-proxy.conf;
+    proxy_pass $kuma_status_upstream;
+}
+
+location = /api/kuma/heartbeats {
+    error_page 418 =405 @kuma_method_not_allowed;
+    error_page 301 302 303 307 308 400 401 403 404 405 408 410 422 429 451 500 501 502 503 520 521 522 523 524 525 526 =502 @kuma_unavailable;
+    error_page 504 =504 @kuma_timeout;
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 418;
+    }
+
+    set $kuma_upstream_host "__KUMA_HOST__";
+    set $kuma_upstream_host_header "__KUMA_HOST_HEADER__";
+    set $kuma_heartbeats_upstream "__KUMA_ORIGIN__/api/status-page/heartbeat/__KUMA_SLUG__";
+
+    include /etc/nginx/snippets/kuma-proxy.conf;
+    proxy_pass $kuma_heartbeats_upstream;
+}
