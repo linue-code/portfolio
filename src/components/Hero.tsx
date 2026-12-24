@@ -1,9 +1,13 @@
 import { FileText, Github, Mail, Send } from 'lucide-react';
-import { SITE_CONFIG } from '../config/site';
+import { SITE_CONFIG, type CvConfig } from '../config/site';
 import { useLocale } from '../i18n/useLocale';
 
-export function Hero() {
-  const { messages } = useLocale();
+export interface HeroProps {
+  cv?: CvConfig;
+}
+
+export function Hero({ cv = SITE_CONFIG.cv }: HeroProps) {
+  const { locale, messages } = useLocale();
 
   const externalLinks = [
     {
@@ -61,18 +65,30 @@ export function Hero() {
             </a>
           ))}
 
-          <button
-            type="button"
-            disabled
-            aria-disabled="true"
-            className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-inner border border-glass-specular/60 text-light-on-surface-variant px-gutter-lg py-3 font-label text-label-lg opacity-75 cursor-not-allowed"
-          >
-            <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>{messages.hero.cvLabel}</span>
-            <span className="rounded-full bg-light-surface-container/90 px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
-              {messages.hero.cvSoon}
-            </span>
-          </button>
+          {cv.available ? (
+            <a
+              href={cv.files[locale]}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-pill border border-glass-specular/85 text-light-on-surface px-gutter-lg py-3 font-label text-label-lg hover:bg-glass-specular/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{messages.hero.cvLabel}</span>
+            </a>
+          ) : (
+            <button
+              type="button"
+              disabled
+              aria-disabled="true"
+              className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-inner border border-glass-specular/60 text-light-on-surface-variant px-gutter-lg py-3 font-label text-label-lg opacity-75 cursor-not-allowed"
+            >
+              <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{messages.hero.cvLabel}</span>
+              <span className="rounded-full bg-light-surface-container/90 px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                {messages.hero.cvSoon}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </section>

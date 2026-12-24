@@ -1,7 +1,11 @@
 import type { ReactNode } from 'react';
 import backdropLight from './assets/backdrop-light.jpg';
+import { ContactSection } from './components/ContactSection';
+import { Footer } from './components/Footer';
 import { Header } from './components/Header';
 import { Hero } from './components/Hero';
+import { ProjectsSection } from './components/ProjectsSection';
+import { StackSection } from './components/StackSection';
 import { LocaleProvider } from './i18n/LocaleContext';
 
 export interface AppProps {
@@ -28,10 +32,15 @@ export function App({ headerStatusSlot }: AppProps) {
 
         <main
           id="top"
-          className="w-full max-w-6xl mx-auto px-gutter-md md:px-page-margin py-section flex flex-col gap-section"
+          className="flex-1 w-full max-w-6xl mx-auto px-gutter-md md:px-page-margin py-section flex flex-col gap-section"
         >
           <Hero />
+          <ProjectsSection />
+          <StackSection />
+          <ContactSection />
         </main>
+
+        <Footer />
       </div>
     </LocaleProvider>
   );
