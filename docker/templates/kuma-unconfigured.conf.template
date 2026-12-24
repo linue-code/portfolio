@@ -1,0 +1,25 @@
+location = /api/kuma/status {
+    error_page 405 @kuma_method_not_allowed;
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    include /etc/nginx/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    default_type application/json;
+    return 503 '{"status":"unconfigured","error":"unconfigured"}';
+}
+
+location = /api/kuma/heartbeats {
+    error_page 405 @kuma_method_not_allowed;
+
+    if ($request_method !~ ^(GET|HEAD)$) {
+        return 405;
+    }
+
+    include /etc/nginx/snippets/security-headers.conf;
+    add_header Cache-Control "no-store" always;
+    default_type application/json;
+    return 503 '{"status":"unconfigured","error":"unconfigured"}';
+}
