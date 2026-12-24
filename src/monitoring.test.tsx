@@ -461,7 +461,7 @@ describe('Live Uptime Kuma monitoring UI', () => {
     });
     expect(within(panel).getByText('Core Infra')).toBeInTheDocument();
     expect(within(panel).getByText('В сети')).toBeInTheDocument();
-    expect(within(panel).getByText(/22\s*мс/)).toBeInTheDocument();
+    expect(within(panel).getByText(/^22\s*мс$/)).toBeInTheDocument();
     expect(within(panel).getByText('100%')).toBeInTheDocument();
     expect(within(panel).getByText('99.9%')).toBeInTheDocument();
     expect(within(panel).getByText('200 - OK')).toBeInTheDocument();
@@ -475,7 +475,7 @@ describe('Live Uptime Kuma monitoring UI', () => {
       name: 'eu-bot-01',
     });
     expect(within(secondPanel).getByText('Обслуживание')).toBeInTheDocument();
-    expect(within(secondPanel).getByText(/48\s*мс/)).toBeInTheDocument();
+    expect(within(secondPanel).getByText(/^48\s*мс$/)).toBeInTheDocument();
     expect(within(secondPanel).getByText('98.5%')).toBeInTheDocument();
     expect(within(secondPanel).getByText('97.5%')).toBeInTheDocument();
     expect(within(secondPanel).getByText(/Scheduled upgrade/i)).toBeInTheDocument();
@@ -579,10 +579,12 @@ describe('Live Uptime Kuma monitoring UI', () => {
     expect(bars).toHaveLength(2);
     expect(bars[0]).toHaveAttribute('title', expect.stringContaining('В сети'));
     expect(bars[0]).toHaveAttribute('title', expect.stringContaining('21 мс'));
+    expect(bars[0]).toHaveAttribute('tabindex', '0');
+    expect(bars[0].querySelector('.sr-only')).toHaveTextContent(/21 мс/);
     expect(bars[1]).toHaveAttribute('title', expect.stringContaining('22 мс'));
     expect(
       within(panel).getByText(
-        'Последние 2 проверок от Uptime Kuma · аптайм 30 дн.: 99.9%',
+        'Последние 2 проверки от Uptime Kuma · аптайм 30 дн.: 99.9%',
       ),
     ).toBeInTheDocument();
 
@@ -609,7 +611,7 @@ describe('Live Uptime Kuma monitoring UI', () => {
     );
     expect(
       within(secondPanel).getByText(
-        'Последние 2 проверок от Uptime Kuma · аптайм 30 дн.: 97.5%',
+        'Последние 2 проверки от Uptime Kuma · аптайм 30 дн.: 97.5%',
       ),
     ).toBeInTheDocument();
 
@@ -630,7 +632,7 @@ describe('Live Uptime Kuma monitoring UI', () => {
     );
     expect(
       within(thirdPanel).getByText(
-        'Последние 1 проверок от Uptime Kuma · аптайм 30 дн.: 95.5%',
+        'Последняя 1 проверка от Uptime Kuma · аптайм 30 дн.: 95.5%',
       ),
     ).toBeInTheDocument();
   });
@@ -732,7 +734,7 @@ describe('Live Uptime Kuma monitoring UI', () => {
     const initialPanel = within(section).getByRole('region', {
       name: 'eu-edge-01',
     });
-    expect(within(initialPanel).getByText(/22\s*мс/)).toBeInTheDocument();
+    expect(within(initialPanel).getByText(/^22\s*мс$/)).toBeInTheDocument();
     expect(within(nav).getByRole('status')).toHaveTextContent('Все узлы в сети');
     expect(fetchSpy).toHaveBeenCalledTimes(2);
 
@@ -766,10 +768,10 @@ describe('Live Uptime Kuma monitoring UI', () => {
     const refreshedPanel = within(section).getByRole('region', {
       name: 'eu-edge-01',
     });
-    expect(within(refreshedPanel).getByText(/15\s*мс/)).toBeInTheDocument();
+    expect(within(refreshedPanel).getByText(/^15\s*мс$/)).toBeInTheDocument();
     expect(
       within(refreshedPanel).getByText(
-        'Последние 2 проверок от Uptime Kuma · аптайм 30 дн.: 99.9%',
+        'Последние 2 проверки от Uptime Kuma · аптайм 30 дн.: 99.9%',
       ),
     ).toBeInTheDocument();
     expect(within(section).getByText('1/2')).toBeInTheDocument();

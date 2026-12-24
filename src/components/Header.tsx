@@ -42,7 +42,7 @@ export function Header({ statusSlot }: HeaderProps) {
           </div>
         </a>
 
-        <div className="md:order-3 flex items-center gap-gutter-xs sm:gap-gutter-sm shrink-0">
+        <div className="md:order-3 flex flex-wrap md:flex-nowrap items-center justify-center md:justify-end gap-gutter-xs sm:gap-gutter-sm md:shrink-0 max-w-full">
           <div
             role="group"
             aria-label={messages.header.languageSwitcherLabel}

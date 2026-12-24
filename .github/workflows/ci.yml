@@ -138,11 +138,10 @@ jobs:
             local expected_status="$3"
             local expected_substr="$4"
             local expect_json="$5"
-            local status content_type
+            local status content_type curl_output
 
-            read -r status content_type < <(
-              curl -sS -X "${method}" -o "${body_file}" -w "%{http_code} %{content_type}" "${base_url}${path}"
-            )
+            curl_output="$(curl -sS -X "${method}" -o "${body_file}" -w "%{http_code} %{content_type}" "${base_url}${path}")"
+            read -r status content_type <<< "${curl_output}"
             echo "${method} ${path} -> ${status} (${content_type})"
 
             if [ "${status}" != "${expected_status}" ]; then
@@ -272,6 +271,14 @@ jobs:
           case "${DEPLOY_PATH}" in
             *$'\n'*|*$'\r'*)
               echo "::error::DEPLOY_PATH must be a single line."
+              exit 1
+              ;;
+          esac
+
+          case "${DEPLOY_PATH}" in
+            /*) ;;
+            *)
+              echo "::error::DEPLOY_PATH must be an absolute path."
               exit 1
               ;;
           esac

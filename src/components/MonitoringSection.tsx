@@ -3,6 +3,7 @@ import {
   Activity,
   AlertTriangle,
   Clock,
+  Gauge,
   Loader2,
   RefreshCw,
   Server,
@@ -12,6 +13,7 @@ import {
 import type { Locale } from '../i18n/messages';
 import { useLocale } from '../i18n/useLocale';
 import { parseKumaTimestamp } from '../monitoring/adapter';
+import { formatPercent, getStatusDotClass } from '../monitoring/format';
 import type {
   AggregateHealth,
   MonitorHeartbeat,
@@ -20,13 +22,6 @@ import type {
   MonitoringSummary,
 } from '../monitoring/types';
 import { useMonitoring } from '../monitoring/useMonitoring';
-
-function formatPercent(value: number | null, fallback: string): string {
-  if (value === null) {
-    return fallback;
-  }
-  return `${Number(value.toFixed(2))}%`;
-}
 
 function formatPing(
   value: number | null,
@@ -64,28 +59,29 @@ function getStatusStyles(status: MonitorStatus): {
   pill: string;
   bar: string;
 } {
+  const dot = getStatusDotClass(status);
   switch (status) {
     case 'up':
       return {
-        dot: 'bg-status-online dark:bg-dark-status-online',
+        dot,
         pill: 'bg-status-online-container text-on-status-online-container dark:bg-dark-status-online-container dark:text-dark-on-status-online-container',
         bar: 'bg-status-online dark:bg-dark-status-online hover:opacity-85',
       };
     case 'down':
       return {
-        dot: 'bg-light-error dark:bg-dark-error',
+        dot,
         pill: 'bg-light-error-container text-light-on-error-container dark:bg-dark-error-container dark:text-dark-on-error-container',
         bar: 'bg-light-error dark:bg-dark-error hover:opacity-85',
       };
     case 'pending':
       return {
-        dot: 'bg-status-warning dark:bg-dark-status-warning',
+        dot,
         pill: 'bg-status-warning-container text-on-status-warning-container dark:bg-dark-status-warning-container dark:text-dark-on-status-warning-container',
         bar: 'bg-status-warning dark:bg-dark-status-warning hover:opacity-85',
       };
     case 'maintenance':
       return {
-        dot: 'bg-light-primary dark:bg-dark-primary',
+        dot,
         pill: 'bg-light-surface-variant text-light-primary dark:bg-dark-primary-container/60 dark:text-dark-on-primary-container',
         bar: 'bg-light-primary/80 dark:bg-dark-primary/80 hover:opacity-85',
       };
@@ -120,12 +116,12 @@ function KpiStrip({ summary }: KpiStripProps) {
     {
       label: kpi.avgPing,
       value: formatPing(summary.avgPingMs, units.ms, kpi.noData),
-      Icon: Server,
+      Icon: Gauge,
     },
     {
       label: kpi.activeMonitors,
       value: `${summary.activeMonitors}/${summary.totalMonitors}`,
-      Icon: Activity,
+      Icon: Server,
     },
     {
       label: kpi.lastCheck,
@@ -270,11 +266,30 @@ interface HeartbeatChartProps {
   uptime30dPct: number | null;
 }
 
+function selectHeartbeatsCaptionTemplate(
+  count: number,
+  locale: Locale,
+  templates: { one: string; few: string; many: string },
+): string {
+  const category = new Intl.PluralRules(locale === 'ru' ? 'ru-RU' : 'en-US').select(count);
+  if (category === 'one') {
+    return templates.one;
+  }
+  if (category === 'few') {
+    return templates.few;
+  }
+  return templates.many;
+}
+
 function HeartbeatChart({ heartbeats, uptime30dPct }: HeartbeatChartProps) {
   const { locale, messages } = useLocale();
   const { kpi, panel, status, units } = messages.monitoring;
 
-  const caption = panel.heartbeatsCaptionTemplate
+  const caption = selectHeartbeatsCaptionTemplate(
+    heartbeats.length,
+    locale,
+    panel.heartbeatsCaptionTemplates,
+  )
     .replace('{count}', String(heartbeats.length))
     .replace('{uptime}', formatPercent(uptime30dPct, kpi.noData));
 
@@ -294,7 +309,7 @@ function HeartbeatChart({ heartbeats, uptime30dPct }: HeartbeatChartProps) {
         <div className="flex flex-col gap-gutter-xs">
           <ul
             aria-label={panel.heartbeatsTitle}
-            className="flex items-end gap-[3px] h-10 w-full rounded-xl bg-light-surface-container-low/55 dark:bg-dark-surface-container/55 border border-glass-specular/60 dark:border-dark-glass-specular/15 px-gutter-sm py-2 overflow-hidden"
+            className="flex items-end gap-[3px] h-10 w-full rounded-xl bg-light-surface-container-low/55 dark:bg-dark-surface-container/55 border border-glass-specular/60 dark:border-dark-glass-specular/15 px-gutter-sm py-2 overflow-x-auto"
           >
             {heartbeats.map((hb, index) => {
               const styles = getStatusStyles(hb.status);
@@ -308,8 +323,11 @@ function HeartbeatChart({ heartbeats, uptime30dPct }: HeartbeatChartProps) {
                   key={`${hb.time}-${index}`}
                   title={label}
                   aria-label={label}
-                  className={`flex-1 min-w-[3px] max-w-[16px] h-full rounded-sm transition-opacity duration-state-change ease-state-change ${styles.bar}`}
-                />
+                  tabIndex={0}
+                  className={`flex-1 min-w-[3px] max-w-[16px] shrink-0 h-full rounded-sm transition-opacity duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary ${styles.bar}`}
+                >
+                  <span className="sr-only">{label}</span>
+                </li>
               );
             })}
           </ul>
@@ -439,7 +457,7 @@ export function MonitoringSection() {
     <section
       id="status"
       aria-labelledby="monitoring-title"
-      className="w-full rounded-2xl liquid-glass border border-glass-specular/85 dark:border-dark-glass-specular/25 px-gutter-lg py-gutter-xl md:px-gutter-xl flex flex-col gap-gutter-lg"
+      className="scroll-mt-24 w-full rounded-2xl liquid-glass border border-glass-specular/85 dark:border-dark-glass-specular/25 px-gutter-lg py-gutter-xl md:px-gutter-xl flex flex-col gap-gutter-lg"
     >
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-gutter-md">
         <div className="flex flex-col gap-gutter-xs">

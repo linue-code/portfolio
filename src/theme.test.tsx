@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
@@ -232,5 +232,60 @@ describe('Light and dark glassmorphism themes', () => {
     }
     expect(backdropImages[0]).toHaveClass('block', 'dark:hidden');
     expect(backdropImages[1]).toHaveClass('hidden', 'dark:block');
+  });
+
+  it('wires dark-mode palette token classes across Projects, Stack, Contact, and Footer', () => {
+    stubBrowserLanguage('ru-RU');
+    stubMatchMedia(true);
+
+    render(<App />);
+
+    const projects = screen.getByRole('region', { name: 'Практические кейсы' });
+    expect(
+      within(projects).getByRole('heading', { name: 'Практические кейсы' }),
+    ).toHaveClass('dark:text-dark-on-surface');
+    expect(within(projects).getByRole('article')).toHaveClass(
+      'dark:border-dark-glass-specular/25',
+    );
+    expect(
+      within(projects).getByRole('link', { name: /открыть на github/i }),
+    ).toHaveClass('dark:bg-dark-primary', 'dark:text-dark-on-primary');
+
+    const stack = screen.getByRole('region', { name: 'Стек и инструменты' });
+    expect(
+      within(stack).getByRole('heading', { name: 'Стек и инструменты' }),
+    ).toHaveClass('dark:text-dark-on-surface');
+    const stackItems = within(stack).getAllByRole('listitem');
+    expect(stackItems[0]).toHaveClass(
+      'dark:border-dark-glass-specular/25',
+      'dark:text-dark-on-surface',
+    );
+
+    const contact = screen.getByRole('region', { name: 'Контакты' });
+    expect(
+      within(contact).getByRole('heading', { name: 'Контакты' }),
+    ).toHaveClass('dark:text-dark-on-surface');
+    expect(
+      within(contact).getByRole('link', { name: /contact@linue\.ru/i }),
+    ).toHaveClass('dark:border-dark-glass-specular/25');
+    const disabledCv = within(contact).getByRole('button', {
+      name: /cv.*скоро/i,
+    });
+    expect(disabledCv).toHaveClass('dark:border-dark-glass-specular/15');
+    expect(within(disabledCv).getByText('Скоро')).toHaveClass(
+      'dark:bg-dark-surface-container-high/90',
+      'dark:text-dark-on-surface-variant',
+    );
+
+    const footer = screen.getByRole('contentinfo');
+    expect(footer.firstElementChild).toHaveClass(
+      'dark:border-dark-glass-specular/25',
+    );
+    expect(
+      within(footer).getByRole('link', { name: /исходный код/i }),
+    ).toHaveClass(
+      'dark:text-dark-on-surface-variant',
+      'dark:hover:text-dark-primary',
+    );
   });
 });

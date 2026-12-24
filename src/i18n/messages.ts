@@ -68,7 +68,11 @@ export interface Messages {
       uptime24hLabel: string;
       uptime30dLabel: string;
       heartbeatsTitle: string;
-      heartbeatsCaptionTemplate: string;
+      heartbeatsCaptionTemplates: {
+        one: string;
+        few: string;
+        many: string;
+      };
       heartbeatsEmpty: string;
       incidentTitle: string;
       incidentFallback: {
@@ -203,8 +207,11 @@ export const MESSAGES: Record<Locale, Messages> = {
         uptime24hLabel: 'Аптайм 24 ч',
         uptime30dLabel: 'Аптайм 30 дн.',
         heartbeatsTitle: 'История проверок',
-        heartbeatsCaptionTemplate:
-          'Последние {count} проверок от Uptime Kuma · аптайм 30 дн.: {uptime}',
+        heartbeatsCaptionTemplates: {
+          one: 'Последняя {count} проверка от Uptime Kuma · аптайм 30 дн.: {uptime}',
+          few: 'Последние {count} проверки от Uptime Kuma · аптайм 30 дн.: {uptime}',
+          many: 'Последние {count} проверок от Uptime Kuma · аптайм 30 дн.: {uptime}',
+        },
         heartbeatsEmpty: 'Нет данных о последних проверках.',
         incidentTitle: 'Заметка о состоянии',
         incidentFallback: {
@@ -351,8 +358,11 @@ export const MESSAGES: Record<Locale, Messages> = {
         uptime24hLabel: '24h Uptime',
         uptime30dLabel: '30d Uptime',
         heartbeatsTitle: 'Recent Checks',
-        heartbeatsCaptionTemplate:
-          'Last {count} checks from Uptime Kuma · 30d uptime: {uptime}',
+        heartbeatsCaptionTemplates: {
+          one: 'Last {count} check from Uptime Kuma · 30d uptime: {uptime}',
+          few: 'Last {count} checks from Uptime Kuma · 30d uptime: {uptime}',
+          many: 'Last {count} checks from Uptime Kuma · 30d uptime: {uptime}',
+        },
         heartbeatsEmpty: 'No recent heartbeat data available.',
         incidentTitle: 'Status Note',
         incidentFallback: {

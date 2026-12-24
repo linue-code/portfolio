@@ -1,9 +1,68 @@
-import { ArrowUpRight, FileText, Github, Mail, Send } from 'lucide-react';
+import {
+  ArrowUpRight,
+  FileText,
+  Github,
+  Mail,
+  Send,
+  type LucideIcon,
+} from 'lucide-react';
 import { SITE_CONFIG, type CvConfig } from '../config/site';
 import { useLocale } from '../i18n/useLocale';
 
 export interface ContactSectionProps {
   cv?: CvConfig;
+}
+
+interface ContactCardProps {
+  title: string;
+  description: string;
+  value: string;
+  href: string;
+  external: boolean;
+  Icon: LucideIcon;
+}
+
+function ContactCard({
+  title,
+  description,
+  value,
+  href,
+  external,
+  Icon,
+}: ContactCardProps) {
+  return (
+    <a
+      href={href}
+      {...(external ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
+      className="group rounded-2xl liquid-glass border border-glass-specular/85 dark:border-dark-glass-specular/25 p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-primary/40 dark:hover:border-dark-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary dark:focus-visible:ring-dark-primary focus-visible:ring-offset-2 dark:focus-visible:ring-offset-dark-background transition-colors duration-state-change ease-state-change"
+    >
+      <div className="flex flex-col gap-gutter-sm">
+        <div className="flex items-center justify-between gap-gutter-sm">
+          <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl liquid-glass-inner border border-glass-specular/75 dark:border-dark-glass-specular/25 text-light-primary dark:text-dark-primary">
+            <Icon className="w-5 h-5" aria-hidden="true" />
+          </span>
+          {external && (
+            <ArrowUpRight
+              className="w-4 h-4 text-light-on-surface-variant dark:text-dark-on-surface-variant group-hover:text-light-primary dark:group-hover:text-dark-primary transition-colors duration-state-change ease-state-change"
+              aria-hidden="true"
+            />
+          )}
+        </div>
+
+        <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
+          {title}
+        </h3>
+
+        <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
+          {description}
+        </p>
+      </div>
+
+      <span className="font-mono text-mono-sm text-light-primary dark:text-dark-primary break-all">
+        {value}
+      </span>
+    </a>
+  );
 }
 
 export function ContactSection({ cv = SITE_CONFIG.cv }: ContactSectionProps) {
@@ -48,113 +107,56 @@ export function ContactSection({ cv = SITE_CONFIG.cv }: ContactSectionProps) {
       <div className="flex flex-col gap-gutter-xs">
         <h2
           id="contact-title"
-          className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface"
+          className="font-headline text-headline-lg-mobile md:text-headline-lg text-light-on-surface dark:text-dark-on-surface"
         >
           {messages.contact.sectionTitle}
         </h2>
-        <p className="font-body text-body-lg text-light-on-surface-variant max-w-2xl">
+        <p className="font-body text-body-lg text-light-on-surface-variant dark:text-dark-on-surface-variant max-w-2xl">
           {messages.contact.sectionSubtitle}
         </p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
-        {contactLinks.map(
-          ({ key, title, description, value, href, external, Icon }) => (
-            <a
-              key={key}
-              href={href}
-              {...(external
-                ? { target: '_blank', rel: 'noopener noreferrer' }
-                : {})}
-              className="group rounded-2xl liquid-glass border border-glass-specular/85 p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
-            >
-              <div className="flex flex-col gap-gutter-sm">
-                <div className="flex items-center justify-between gap-gutter-sm">
-                  <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl liquid-glass-inner border border-glass-specular/75 text-light-primary">
-                    <Icon className="w-5 h-5" aria-hidden="true" />
-                  </span>
-                  {external && (
-                    <ArrowUpRight
-                      className="w-4 h-4 text-light-on-surface-variant group-hover:text-light-primary transition-colors duration-state-change ease-state-change"
-                      aria-hidden="true"
-                    />
-                  )}
-                </div>
-
-                <h3 className="font-title text-title-md text-light-on-surface">
-                  {title}
-                </h3>
-
-                <p className="font-body text-body-md text-light-on-surface-variant">
-                  {description}
-                </p>
-              </div>
-
-              <span className="font-mono text-mono-sm text-light-primary break-all">
-                {value}
-              </span>
-            </a>
-          ),
-        )}
+        {contactLinks.map(({ key, ...props }) => (
+          <ContactCard key={key} {...props} />
+        ))}
 
         {cv.available ? (
-          <a
+          <ContactCard
+            title={messages.contact.cvTitle}
+            description={messages.contact.cvDescription}
+            value={cv.files[locale]}
             href={cv.files[locale]}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="group rounded-2xl liquid-glass border border-glass-specular/85 p-gutter-lg flex flex-col justify-between gap-gutter-md hover:border-light-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus-visible:ring-offset-2 transition-colors duration-state-change ease-state-change"
-          >
-            <div className="flex flex-col gap-gutter-sm">
-              <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl liquid-glass-inner border border-glass-specular/75 text-light-primary">
-                  <FileText className="w-5 h-5" aria-hidden="true" />
-                </span>
-                <ArrowUpRight
-                  className="w-4 h-4 text-light-on-surface-variant group-hover:text-light-primary transition-colors duration-state-change ease-state-change"
-                  aria-hidden="true"
-                />
-              </div>
-
-              <h3 className="font-title text-title-md text-light-on-surface">
-                {messages.contact.cvTitle}
-              </h3>
-
-              <p className="font-body text-body-md text-light-on-surface-variant">
-                {messages.contact.cvDescription}
-              </p>
-            </div>
-
-            <span className="font-mono text-mono-sm text-light-primary break-all">
-              {cv.files[locale]}
-            </span>
-          </a>
+            external
+            Icon={FileText}
+          />
         ) : (
           <button
             type="button"
             disabled
             aria-disabled="true"
-            className="text-left rounded-2xl liquid-glass-inner border border-glass-specular/60 p-gutter-lg flex flex-col justify-between gap-gutter-md opacity-75 cursor-not-allowed"
+            className="text-left rounded-2xl liquid-glass-inner border border-glass-specular/60 dark:border-dark-glass-specular/15 p-gutter-lg flex flex-col justify-between gap-gutter-md opacity-75 cursor-not-allowed"
           >
             <div className="flex flex-col gap-gutter-sm">
               <div className="flex items-center justify-between gap-gutter-sm">
-                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container/80 border border-glass-specular/60 text-light-on-surface-variant">
+                <span className="inline-flex items-center justify-center w-10 h-10 rounded-xl bg-light-surface-container/80 dark:bg-dark-surface-container-high/90 border border-glass-specular/60 dark:border-dark-glass-specular/15 text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   <FileText className="w-5 h-5" aria-hidden="true" />
                 </span>
-                <span className="rounded-full bg-light-surface-container/90 px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
+                <span className="rounded-full bg-light-surface-container/90 dark:bg-dark-surface-container-high/90 px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
                   {messages.contact.cvSoon}
                 </span>
               </div>
 
-              <h3 className="font-title text-title-md text-light-on-surface">
+              <h3 className="font-title text-title-md text-light-on-surface dark:text-dark-on-surface">
                 {messages.contact.cvTitle}
               </h3>
 
-              <p className="font-body text-body-md text-light-on-surface-variant">
+              <p className="font-body text-body-md text-light-on-surface-variant dark:text-dark-on-surface-variant">
                 {messages.contact.cvDescription}
               </p>
             </div>
 
-            <span className="font-label text-label-sm text-light-on-surface-variant">
+            <span className="font-label text-label-sm text-light-on-surface-variant dark:text-dark-on-surface-variant">
               PDF
             </span>
           </button>

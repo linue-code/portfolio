@@ -16,6 +16,7 @@
     <script>
       (function () {
         try {
+          // Must match THEME_STORAGE_KEY in src/theme/theme.ts
           var stored = window.localStorage.getItem('portfolio-theme');
           var isDark =
             stored === 'dark' ||

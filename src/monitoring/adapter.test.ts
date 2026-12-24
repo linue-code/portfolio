@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { adaptKumaData } from './adapter';
+import { adaptKumaData, sanitizeText } from './adapter';
 
 describe('adaptKumaData', () => {
   it('normalizes valid multi-group Uptime Kuma payloads and computes KPI aggregates', () => {
@@ -319,5 +319,72 @@ describe('adaptKumaData', () => {
     expect(() =>
       adaptKumaData({ publicGroupList: [] }, { unexpected: true }),
     ).toThrow();
+  });
+
+  it('redacts multi-token authorization headers without leaking scheme credentials', () => {
+    const cleaned = sanitizeText(
+      'Failed Authorization: Bearer eyJhbGc.foo.bar and Authorization: Basic dXNlcjpwYXNz on gateway',
+    );
+    expect(cleaned).not.toMatch(/eyJhbGc|dXNlcjpwYXNz|bearer|basic|authorization/i);
+    expect(cleaned).toBe('Failed and on gateway');
+  });
+
+  it('preserves C++/Rust-style scoped identifiers while still stripping compressed IPv6 addresses', () => {
+    const cleaned = sanitizeText(
+      'Error std::bad_alloc in net::addr; dropped fe80::1, 2001:db8::1, ::1, and ::ffff:192.0.2.1',
+    );
+    expect(cleaned).toContain('std::bad_alloc');
+    expect(cleaned).toContain('net::addr');
+    expect(cleaned).not.toMatch(/fe80::1|2001:db8::1|::1|192\.0\.2\.1/i);
+  });
+
+  it('strips trailing percent signs on CPU/RAM metrics without leaving stray % characters', () => {
+    const cleaned = sanitizeText('High CPU 95% on node; RAM: 64% ok');
+    expect(cleaned).not.toContain('%');
+    expect(cleaned).not.toMatch(/\bCPU\b|\bRAM\b/i);
+    expect(cleaned).toBe('High on node; ok');
+  });
+
+  it('preserves benign label:email strings while still redacting credentialed userinfo tokens', () => {
+    const cleaned = sanitizeText(
+      'contact:contact@linue.ru note:admin@example.com failed via user:pass@db.internal:5432',
+    );
+    expect(cleaned).toContain('contact:contact@linue.ru');
+    expect(cleaned).toContain('note:admin@example.com');
+    expect(cleaned).not.toMatch(/user:pass|db\.internal/i);
+  });
+
+  it('maintains strict weak ordering when parseable and unparseable heartbeat timestamps are interleaved', () => {
+    const result = adaptKumaData(
+      {
+        publicGroupList: [
+          {
+            name: 'Core',
+            monitorList: [{ id: 1, name: 'edge-01' }],
+          },
+        ],
+      },
+      {
+        heartbeatList: {
+          '1': [
+            { status: 1, time: '2026-12-24 10:05:00.000', ping: 25 },
+            { status: 2, time: 'not-a-timestamp', ping: 50 },
+            { status: 0, time: '2026-12-24 10:00:00.000', ping: null },
+            { status: 3, time: 'also-invalid', ping: 75 },
+          ],
+        },
+        uptimeList: {},
+      },
+    );
+
+    expect(result.monitors[0].heartbeats.map((hb) => hb.time)).toEqual([
+      'not-a-timestamp',
+      'also-invalid',
+      '2026-12-24 10:00:00.000',
+      '2026-12-24 10:05:00.000',
+    ]);
+    expect(result.monitors[0].status).toBe('up');
+    expect(result.monitors[0].pingMs).toBe(25);
+    expect(result.summary.lastCheckedAt).toBe('2026-12-24 10:05:00.000');
   });
 });

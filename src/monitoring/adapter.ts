@@ -11,18 +11,19 @@ const DEFAULT_GROUP_NAME = 'General';
 
 const CREDENTIALED_URL_RE =
   /\b[a-zA-Z][a-zA-Z0-9+.-]*:\/\/[^\s/@:]+:[^\s/@]+@[^\s<>"')]+/g;
-const BARE_USERINFO_RE = /\b[^\s/@:]+:[^\s/@]+@[^\s<>"')]+/g;
+const BARE_USERINFO_RE =
+  /\b(?!(?:contact|note|email|mail|from|to|cc|bcc|author|owner|reply-to|support|info|help):[^\s/@:]+@[a-z0-9.-]+\.[a-z]{2,}(?![:/a-z0-9-])(?!\.\w))[^\s/@:]+:[^\s/@]+@[^\s<>"')]+/gi;
 const CREDENTIAL_KV_RE =
-  /\b(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token|authorization)\s*[:=]\s*[^\s,;)]+/gi;
+  /\b(?:authorization\s*[:=]\s*(?:(?:bearer|basic|digest|token|ntlm|negotiate|apikey)\s+)?[^\s,;)]+|(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?token)\s*[:=]\s*[^\s,;)]+)/gi;
 const IPV6_BRACKETED_RE = /\[[0-9a-fA-F:]*:[0-9a-fA-F:]+\](?::\d{1,5})?/g;
 const IPV6_FULL_RE = /\b(?:[0-9a-fA-F]{1,4}:){7}[0-9a-fA-F]{1,4}\b/g;
 const IPV6_COMPRESSED_RE =
-  /(?<![0-9a-fA-F:])(?:(?:[0-9a-fA-F]{1,4}:){1,6}:(?:[0-9a-fA-F]{1,4}:){0,5}[0-9a-fA-F]{1,4}|(?:[0-9a-fA-F]{1,4}:){1,7}:|::(?:[0-9a-fA-F]{1,4}:){0,6}[0-9a-fA-F]{1,4})(?![0-9a-fA-F:])/g;
+  /(?<![0-9a-zA-Z_:])(?:(?:[0-9a-fA-F]{1,4}:){1,6}:(?:[0-9a-fA-F]{1,4}:){0,5}(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]{1,4})|(?:[0-9a-fA-F]{1,4}:){1,7}:|::(?:[0-9a-fA-F]{1,4}:){0,6}(?:(?:\d{1,3}\.){3}\d{1,3}|[0-9a-fA-F]{1,4}))(?![0-9a-zA-Z_:])/g;
 const IPV4_RE = /\b(?:\d{1,3}\.){3}\d{1,3}(?::\d{1,5})?\b/g;
 const INTERNAL_HOSTNAME_RE =
   /\b(?:localhost|(?:[a-z0-9](?:[a-z0-9-]*[a-z0-9])?\.)+(?:internal|local|lan|home\.arpa|corp|intranet|priv|localdomain)(?:\.[a-z0-9-]+)*)(?::\d{1,5})?\b/gi;
 const CPU_RAM_RE =
-  /\b(?:cpu|ram|memory|mem|load\s*avg)\s*[:=]?\s*\d+(?:\.\d+)?\s*(?:%|gb|mb|kb|gib|mib)?\b/gi;
+  /\b(?:cpu|ram|memory|mem|load\s*avg)\s*[:=]?\s*\d+(?:\.\d+)?(?:\s*(?:gb|mb|kb|gib|mib)\b|\s*%(?![a-zA-Z0-9])|\b)/gi;
 const HTML_TAG_RE = /<[^>]*>/g;
 const EMPTY_PARENS_RE = /\(\s*\)|\[\s*\]/g;
 const MULTISPACE_RE = /\s+/g;
@@ -141,8 +142,17 @@ function normalizeHeartbeats(rawList: unknown): {
   }
 
   parsedEntries.sort((a, b) => {
-    if (a.epochMs !== null && b.epochMs !== null && a.epochMs !== b.epochMs) {
-      return a.epochMs - b.epochMs;
+    if (a.epochMs !== null && b.epochMs !== null) {
+      if (a.epochMs !== b.epochMs) {
+        return a.epochMs - b.epochMs;
+      }
+      return a.index - b.index;
+    }
+    if (a.epochMs === null && b.epochMs !== null) {
+      return -1;
+    }
+    if (a.epochMs !== null && b.epochMs === null) {
+      return 1;
     }
     return a.index - b.index;
   });

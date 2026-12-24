@@ -25,27 +25,8 @@ export function MonitoringProvider({ children }: MonitoringProviderProps) {
   const controllerRef = useRef<AbortController | null>(null);
   const isRefreshingRef = useRef(false);
 
-  const load = useCallback(() => {
-    controllerRef.current?.abort();
-    const controller = new AbortController();
-    controllerRef.current = controller;
-
-    isRefreshingRef.current = false;
-    setIsRefreshing(false);
-    setState('loading');
-    setData(null);
-
-    void fetchKumaMonitoring({ signal: controller.signal }).then((result) => {
-      if (controller.signal.aborted) {
-        return;
-      }
-      setState(result.state);
-      setData(result.data);
-    });
-  }, []);
-
-  const refresh = useCallback(() => {
-    if (isRefreshingRef.current) {
+  const runFetch = useCallback((mode: 'load' | 'refresh') => {
+    if (mode === 'refresh' && isRefreshingRef.current) {
       return;
     }
 
@@ -53,19 +34,36 @@ export function MonitoringProvider({ children }: MonitoringProviderProps) {
     const controller = new AbortController();
     controllerRef.current = controller;
 
-    isRefreshingRef.current = true;
-    setIsRefreshing(true);
+    if (mode === 'load') {
+      isRefreshingRef.current = false;
+      setIsRefreshing(false);
+      setState('loading');
+      setData(null);
+    } else {
+      isRefreshingRef.current = true;
+      setIsRefreshing(true);
+    }
 
     void fetchKumaMonitoring({ signal: controller.signal }).then((result) => {
       if (controller.signal.aborted) {
         return;
       }
-      isRefreshingRef.current = false;
-      setIsRefreshing(false);
+      if (mode === 'refresh') {
+        isRefreshingRef.current = false;
+        setIsRefreshing(false);
+      }
       setState(result.state);
       setData(result.data);
     });
   }, []);
+
+  const load = useCallback(() => {
+    runFetch('load');
+  }, [runFetch]);
+
+  const refresh = useCallback(() => {
+    runFetch('refresh');
+  }, [runFetch]);
 
   useEffect(() => {
     load();

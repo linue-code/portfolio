@@ -1,9 +1,6 @@
 import { useLocale } from '../i18n/useLocale';
+import { formatPercent, getStatusDotClass } from '../monitoring/format';
 import { useMonitoring } from '../monitoring/useMonitoring';
-
-function formatUptimePct(value: number): string {
-  return `${Number(value.toFixed(2))}%`;
-}
 
 export function HeaderStatusBadge() {
   const { messages } = useLocale();
@@ -17,34 +14,28 @@ export function HeaderStatusBadge() {
     dotClass = 'bg-light-outline dark:bg-dark-outline';
     label = messages.monitoring.badge.unconfigured;
   } else if (state === 'unavailable') {
-    dotClass = 'bg-light-error dark:bg-dark-error';
+    dotClass = getStatusDotClass('down');
     label = messages.monitoring.badge.unavailable;
   } else if (state === 'ready' && data) {
     const { health, overallUptime30dPct } = data.summary;
     if (health === 'empty') {
       dotClass = 'bg-light-outline dark:bg-dark-outline';
       label = messages.monitoring.states.emptyTitle;
-    } else if (health === 'online') {
-      dotClass = 'bg-status-online dark:bg-dark-status-online';
-      label = messages.monitoring.badge.online;
-      metric =
-        overallUptime30dPct !== null
-          ? formatUptimePct(overallUptime30dPct)
-          : null;
-    } else if (health === 'degraded') {
-      dotClass = 'bg-status-warning dark:bg-dark-status-warning';
-      label = messages.monitoring.badge.degraded;
-      metric =
-        overallUptime30dPct !== null
-          ? formatUptimePct(overallUptime30dPct)
-          : null;
     } else {
-      dotClass = 'bg-light-error dark:bg-dark-error';
-      label = messages.monitoring.badge.down;
       metric =
         overallUptime30dPct !== null
-          ? formatUptimePct(overallUptime30dPct)
+          ? formatPercent(overallUptime30dPct)
           : null;
+      if (health === 'online') {
+        dotClass = getStatusDotClass('up');
+        label = messages.monitoring.badge.online;
+      } else if (health === 'degraded') {
+        dotClass = getStatusDotClass('pending');
+        label = messages.monitoring.badge.degraded;
+      } else {
+        dotClass = getStatusDotClass('down');
+        label = messages.monitoring.badge.down;
+      }
     }
   }
 
