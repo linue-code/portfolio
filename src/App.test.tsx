@@ -1,8 +1,12 @@
 import { render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { App } from './App';
 
 describe('Portfolio shell (Header & Hero)', () => {
+  beforeEach(() => {
+    vi.spyOn(window.navigator, 'language', 'get').mockReturnValue('ru-RU');
+  });
+
   it('displays Linue identity with honest junior DevOps and basic Python positioning and no mockup placeholders', () => {
     render(<App />);
 

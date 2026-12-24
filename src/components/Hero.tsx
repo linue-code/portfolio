@@ -1,12 +1,23 @@
 import { FileText, Github, Mail, Send } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
-
-const EXTERNAL_LINKS = [
-  { label: 'Telegram', href: SITE_CONFIG.telegramUrl, Icon: Send },
-  { label: 'GitHub', href: SITE_CONFIG.githubUrl, Icon: Github },
-] as const;
+import { useLocale } from '../i18n/LocaleContext';
 
 export function Hero() {
+  const { messages } = useLocale();
+
+  const externalLinks = [
+    {
+      label: messages.hero.telegramLabel,
+      href: SITE_CONFIG.telegramUrl,
+      Icon: Send,
+    },
+    {
+      label: messages.hero.githubLabel,
+      href: SITE_CONFIG.githubUrl,
+      Icon: Github,
+    },
+  ] as const;
+
   return (
     <section
       aria-labelledby="hero-title"
@@ -14,7 +25,7 @@ export function Hero() {
     >
       <div className="w-full rounded-2xl liquid-glass border border-glass-specular/85 px-gutter-lg py-gutter-xl md:px-gutter-xl md:py-16 flex flex-col items-center gap-gutter-md">
         <span className="inline-flex items-center gap-gutter-xs rounded-full liquid-glass-inner border border-glass-specular/75 px-gutter-md py-gutter-xs font-label text-label-sm text-light-primary">
-          {SITE_CONFIG.roleFull}
+          {messages.hero.roleFull}
         </span>
 
         <h1
@@ -25,7 +36,7 @@ export function Hero() {
         </h1>
 
         <p className="font-body text-body-lg text-light-on-surface-variant text-balance max-w-2xl">
-          {SITE_CONFIG.heroSummary}
+          {messages.hero.summary}
         </p>
 
         <div className="flex flex-wrap items-center justify-center gap-gutter-sm sm:gap-gutter-md pt-gutter-sm">
@@ -37,7 +48,7 @@ export function Hero() {
             <span>{SITE_CONFIG.email}</span>
           </a>
 
-          {EXTERNAL_LINKS.map(({ label, href, Icon }) => (
+          {externalLinks.map(({ label, href, Icon }) => (
             <a
               key={href}
               href={href}
@@ -57,9 +68,9 @@ export function Hero() {
             className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-inner border border-glass-specular/60 text-light-on-surface-variant px-gutter-lg py-3 font-label text-label-lg opacity-75 cursor-not-allowed"
           >
             <FileText className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>CV</span>
+            <span>{messages.hero.cvLabel}</span>
             <span className="rounded-full bg-light-surface-container/90 px-gutter-sm py-0.5 font-label text-label-sm text-light-on-surface-variant">
-              Скоро
+              {messages.hero.cvSoon}
             </span>
           </button>
         </div>

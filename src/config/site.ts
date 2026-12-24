@@ -1,21 +1,19 @@
-export interface NavItem {
-  label: string;
+export type NavKey = 'status' | 'projects' | 'stack' | 'contact';
+
+export interface NavItemConfig {
+  key: NavKey;
   href: `#${string}`;
 }
 
 export const SITE_CONFIG = {
   name: 'Linue',
-  roleShort: 'Junior DevOps · Python',
-  roleFull: 'Начинающий DevOps-инженер',
-  heroSummary:
-    'Учусь и на практике настраиваю Linux-серверы, контейнеры Docker, обратные прокси Nginx, базовый CI/CD и мониторинг. Пишу небольшие скрипты автоматизации на Bash и базовом Python.',
   email: 'contact@linue.ru',
   telegramUrl: 'https://t.me/quammax',
   githubUrl: 'https://github.com/linue-code',
   navItems: [
-    { label: 'Статус серверов', href: '#status' },
-    { label: 'Кейсы', href: '#projects' },
-    { label: 'Стек', href: '#stack' },
-    { label: 'Контакты', href: '#contact' },
-  ] satisfies readonly NavItem[],
+    { key: 'status', href: '#status' },
+    { key: 'projects', href: '#projects' },
+    { key: 'stack', href: '#stack' },
+    { key: 'contact', href: '#contact' },
+  ] satisfies readonly NavItemConfig[],
 } as const;

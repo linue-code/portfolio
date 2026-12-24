@@ -1,0 +1,170 @@
+import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from './App';
+import { LOCALE_STORAGE_KEY } from './i18n/locale';
+
+function stubBrowserLanguage(language: string) {
+  vi.spyOn(window.navigator, 'language', 'get').mockReturnValue(language);
+}
+
+describe('Bilingual RU / EN support', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    document.documentElement.lang = '';
+    document.title = '';
+    document.head.querySelector('meta[name="description"]')?.remove();
+  });
+
+  it('auto-detects Russian when browser language starts with ru and syncs document metadata', () => {
+    stubBrowserLanguage('ru-RU');
+
+    render(<App />);
+
+    expect(document.documentElement.lang).toBe('ru');
+    expect(document.title).toContain('Linue');
+    expect(document.title).toMatch(/начинающий devops/i);
+    expect(
+      document.head
+        .querySelector('meta[name="description"]')
+        ?.getAttribute('content'),
+    ).toMatch(/devops/i);
+
+    const header = screen.getByRole('banner');
+    expect(within(header).getByText('Linue')).toBeInTheDocument();
+    expect(
+      within(header).getByRole('link', { name: 'Статус серверов' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('button', { name: /cv.*скоро/i }),
+    ).toBeDisabled();
+  });
+
+  it('auto-detects English for non-Russian browser languages', () => {
+    stubBrowserLanguage('en-US');
+
+    render(<App />);
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Linue — Junior DevOps Engineer');
+    expect(
+      document.head
+        .querySelector('meta[name="description"]')
+        ?.getAttribute('content'),
+    ).toMatch(/junior devops engineer/i);
+
+    const nav = screen.getByRole('navigation', { name: 'Primary navigation' });
+    expect(
+      within(nav).getByRole('link', { name: 'Server Status' }),
+    ).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Projects' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Stack' })).toBeInTheDocument();
+    expect(within(nav).getByRole('link', { name: 'Contact' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
+    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+  });
+
+  it('switches between RU and EN via header toggle and keyboard, updating copy, metadata, and localStorage', async () => {
+    const user = userEvent.setup();
+    stubBrowserLanguage('ru-RU');
+
+    render(<App />);
+
+    const switcher = screen.getByRole('group', { name: 'Выбор языка' });
+    const ruButton = within(switcher).getByRole('button', { name: 'RU' });
+    const enButton = within(switcher).getByRole('button', { name: 'EN' });
+
+    expect(ruButton).toHaveAttribute('aria-pressed', 'true');
+    expect(enButton).toHaveAttribute('aria-pressed', 'false');
+
+    await user.click(enButton);
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(document.title).toBe('Linue — Junior DevOps Engineer');
+    expect(
+      document.head
+        .querySelector('meta[name="description"]')
+        ?.getAttribute('content'),
+    ).toMatch(/junior devops engineer/i);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('en');
+
+    const enSwitcher = screen.getByRole('group', { name: 'Language selector' });
+    expect(within(enSwitcher).getByRole('button', { name: 'EN' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    expect(within(enSwitcher).getByRole('button', { name: 'RU' })).toHaveAttribute(
+      'aria-pressed',
+      'false',
+    );
+
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Linue');
+    expect(screen.getByText(/basic python/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+
+    // Switch back to RU using keyboard
+    const ruBtnAfter = within(enSwitcher).getByRole('button', { name: 'RU' });
+    ruBtnAfter.focus();
+    await user.keyboard('{Enter}');
+
+    expect(document.documentElement.lang).toBe('ru');
+    expect(document.title).toMatch(/начинающий devops/i);
+    expect(window.localStorage.getItem(LOCALE_STORAGE_KEY)).toBe('ru');
+    expect(screen.getByRole('button', { name: /cv.*скоро/i })).toBeDisabled();
+  });
+
+  it('prefers persisted localStorage choice over browser language on mount', () => {
+    stubBrowserLanguage('en-US');
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'ru');
+
+    const { unmount } = render(<App />);
+
+    expect(document.documentElement.lang).toBe('ru');
+    expect(
+      screen.getByRole('navigation', { name: 'Основная навигация' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cv.*скоро/i })).toBeDisabled();
+
+    unmount();
+
+    // Now test persisted EN overriding ru browser language
+    vi.restoreAllMocks();
+    stubBrowserLanguage('ru-RU');
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'en');
+
+    render(<App />);
+
+    expect(document.documentElement.lang).toBe('en');
+    expect(
+      screen.getByRole('navigation', { name: 'Primary navigation' }),
+    ).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+  });
+
+  it('falls back to browser language when localStorage holds an invalid value', () => {
+    stubBrowserLanguage('ru-RU');
+    window.localStorage.setItem(LOCALE_STORAGE_KEY, 'de');
+
+    render(<App />);
+
+    expect(document.documentElement.lang).toBe('ru');
+  });
+
+  it('keeps working if localStorage throws errors', async () => {
+    const user = userEvent.setup();
+    stubBrowserLanguage('ru-RU');
+    vi.spyOn(window.localStorage, 'getItem').mockImplementation(() => {
+      throw new Error('Storage blocked');
+    });
+    vi.spyOn(window.localStorage, 'setItem').mockImplementation(() => {
+      throw new Error('Storage blocked');
+    });
+
+    render(<App />);
+    expect(document.documentElement.lang).toBe('ru');
+
+    await user.click(screen.getByRole('button', { name: 'EN' }));
+    expect(document.documentElement.lang).toBe('en');
+    expect(screen.getByRole('button', { name: /cv.*soon/i })).toBeDisabled();
+  });
+});
