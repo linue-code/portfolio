@@ -5,3 +5,5 @@ Dockerfile* text eol=lf
 docker-compose.yml text eol=lf
 docker/** text eol=lf
 deploy/**/*.conf text eol=lf
+.github/workflows/*.yml text eol=lf
+.github/workflows/*.yaml text eol=lf
