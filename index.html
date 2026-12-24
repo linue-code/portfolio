@@ -13,9 +13,22 @@
       href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='18' fill='%230030C6'/%3E%3Cpath d='M22 18h8v21h14v7H22V18z' fill='%23FFFFFF'/%3E%3C/svg%3E"
     />
     <title>Linue — Начинающий DevOps-инженер</title>
+    <script>
+      (function () {
+        try {
+          var stored = window.localStorage.getItem('portfolio-theme');
+          var isDark =
+            stored === 'dark' ||
+            (stored !== 'light' &&
+              window.matchMedia &&
+              window.matchMedia('(prefers-color-scheme: dark)').matches);
+          document.documentElement.classList.toggle('dark', isDark);
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body
-    class="bg-light-surface text-light-on-surface min-h-screen antialiased selection:bg-light-primary selection:text-light-on-primary"
+    class="bg-light-surface text-light-on-surface dark:bg-dark-surface dark:text-dark-on-surface min-h-screen antialiased selection:bg-light-primary selection:text-light-on-primary dark:selection:bg-dark-primary dark:selection:text-dark-on-primary"
   >
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
