@@ -12,13 +12,6 @@ export const SITE_CONFIG = {
   email: 'contact@linue.ru',
   telegramUrl: 'https://t.me/quammax',
   githubUrl: 'https://github.com/linue-code',
-  cv: {
-    available: false,
-    paths: {
-      ru: '/cv/cv-ru.pdf',
-      en: '/cv/cv-en.pdf',
-    },
-  },
   navItems: [
     { label: 'Статус серверов', href: '#status' },
     { label: 'Кейсы', href: '#projects' },

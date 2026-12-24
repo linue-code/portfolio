@@ -52,7 +52,7 @@ export function Header({ statusSlot }: HeaderProps) {
           )}
         </div>
 
-        <div className="w-full md:w-auto md:order-2 flex items-center justify-center md:justify-center gap-gutter-md lg:gap-gutter-lg pt-gutter-xs md:pt-0 border-t border-glass-specular/50 md:border-t-0 flex-wrap">
+        <div className="w-full md:w-auto md:order-2 flex items-center justify-center gap-gutter-md lg:gap-gutter-lg pt-gutter-xs md:pt-0 border-t border-glass-specular/50 md:border-t-0 flex-wrap">
           {SITE_CONFIG.navItems.map((item) => (
             <a
               key={item.href}

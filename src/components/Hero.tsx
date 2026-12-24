@@ -1,6 +1,11 @@
 import { FileText, Github, Mail, Send } from 'lucide-react';
 import { SITE_CONFIG } from '../config/site';
 
+const EXTERNAL_LINKS = [
+  { label: 'Telegram', href: SITE_CONFIG.telegramUrl, Icon: Send },
+  { label: 'GitHub', href: SITE_CONFIG.githubUrl, Icon: Github },
+] as const;
+
 export function Hero() {
   return (
     <section
@@ -32,25 +37,18 @@ export function Hero() {
             <span>{SITE_CONFIG.email}</span>
           </a>
 
-          <a
-            href={SITE_CONFIG.telegramUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-pill border border-glass-specular/85 text-light-on-surface px-gutter-lg py-3 font-label text-label-lg hover:bg-glass-specular/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
-          >
-            <Send className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>Telegram</span>
-          </a>
-
-          <a
-            href={SITE_CONFIG.githubUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-pill border border-glass-specular/85 text-light-on-surface px-gutter-lg py-3 font-label text-label-lg hover:bg-glass-specular/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
-          >
-            <Github className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span>GitHub</span>
-          </a>
+          {EXTERNAL_LINKS.map(({ label, href, Icon }) => (
+            <a
+              key={href}
+              href={href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-gutter-sm rounded-full liquid-glass-pill border border-glass-specular/85 text-light-on-surface px-gutter-lg py-3 font-label text-label-lg hover:bg-glass-specular/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-light-primary transition-colors duration-state-change ease-state-change"
+            >
+              <Icon className="w-4 h-4 shrink-0" aria-hidden="true" />
+              <span>{label}</span>
+            </a>
+          ))}
 
           <button
             type="button"
